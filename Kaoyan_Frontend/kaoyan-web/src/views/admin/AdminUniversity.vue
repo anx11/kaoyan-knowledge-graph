@@ -128,12 +128,12 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import axios from 'axios'
+import http from '@/api/http'
 import {
   Plus, Refresh, Edit, Delete, Search
 } from '@element-plus/icons-vue'
 
-const BASE_URL = 'http://localhost:8080/api'
+const BASE_URL = '' // 统一使用 @/api/http 的 baseURL
 
 // 表格数据
 const tableData = ref([])
@@ -185,7 +185,7 @@ const handleSearch = async () => {
   }
   loading.value = true
   try {
-    const res = await axios.get(`${BASE_URL}/admin/universities/search`, {
+    const res = await http.get(`${BASE_URL}/admin/universities/search`, {
       headers: getHeaders(),
       params: { keyword: searchKeyword.value.trim() }
     })
@@ -206,7 +206,7 @@ const handleSearch = async () => {
 const loadData = async () => {
   loading.value = true
   try {
-    const res = await axios.get(`${BASE_URL}/admin/universities`, {
+    const res = await http.get(`${BASE_URL}/admin/universities`, {
       headers: getHeaders()
     })
     if (res.data.code === 200) {
@@ -263,7 +263,7 @@ const handleSubmit = async () => {
   submitting.value = true
   try {
     if (dialogMode.value === 'add') {
-      const res = await axios.post(`${BASE_URL}/admin/universities`, form, {
+      const res = await http.post(`${BASE_URL}/admin/universities`, form, {
         headers: getHeaders()
       })
       if (res.data.code === 200) {
@@ -281,7 +281,7 @@ const handleSubmit = async () => {
         type: form.type,
         description: form.description
       }
-      const res = await axios.put(
+      const res = await http.put(
         `${BASE_URL}/admin/universities/${encodeURIComponent(originalName.value)}`,
         updates,
         { headers: getHeaders() }
@@ -314,7 +314,7 @@ const handleDelete = (row) => {
     }
   ).then(async () => {
     try {
-      const res = await axios.delete(`${BASE_URL}/admin/universities/${encodeURIComponent(row.name)}`, {
+      const res = await http.delete(`${BASE_URL}/admin/universities/${encodeURIComponent(row.name)}`, {
         headers: getHeaders()
       })
       if (res.data.code === 200) {

@@ -1,10 +1,14 @@
 """
-生成模拟历年分数线数据并导入 Neo4j 数据库
+【演示数据脚本】生成模拟历年分数线数据并导入 Neo4j 数据库
 直接为 AdmissionPlan 节点添加 score2023, score2024, score2025 属性
+
+默认不执行，必须显式传入 --with-demo-scores：
+  python scripts/generate_score_data.py --with-demo-scores
 """
+import argparse
 import os
-from neo4j import GraphDatabase
 import random
+import sys
 
 # Neo4j 连接配置
 NEO4J_URI = os.environ.get("NEO4J_URI", "bolt://localhost:7687")
@@ -18,6 +22,7 @@ def get_random_score(base_score):
 
 def import_score_data(uri, user, password):
     """将模拟分数线数据导入 Neo4j - 直接设置属性"""
+    from neo4j import GraphDatabase
     driver = GraphDatabase.driver(uri, auth=(user, password))
     
     with driver.session() as session:
@@ -77,6 +82,7 @@ def import_score_data(uri, user, password):
 
 def verify_data(uri, user, password):
     """验证导入的数据"""
+    from neo4j import GraphDatabase
     driver = GraphDatabase.driver(uri, auth=(user, password))
     
     with driver.session() as session:
@@ -112,10 +118,18 @@ def verify_data(uri, user, password):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="演示用：生成随机历年分数线并写入 AdmissionPlan")
+    parser.add_argument("--with-demo-scores", action="store_true",
+                        help="确认生成随机演示分数线（不传则直接退出）")
+    args = parser.parse_args()
+    if not args.with_demo_scores:
+        print("未指定 --with-demo-scores，跳过演示分数线生成。")
+        sys.exit(0)
+
     print("=" * 60)
-    print("考研历年分数线数据生成与导入工具")
+    print("考研历年分数线演示数据生成与导入工具")
     print("=" * 60)
     print()
-    
+
     import_score_data(NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD)
     verify_data(NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD)

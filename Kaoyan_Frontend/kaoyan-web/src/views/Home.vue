@@ -240,7 +240,7 @@
 <script setup>
 import { ref, watch, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from 'axios'
+import http from '@/api/http'
 import { ElMessage } from 'element-plus'
 import { ArrowDown, Star, StarFilled, DataAnalysis, TrendCharts } from '@element-plus/icons-vue'
 
@@ -334,7 +334,7 @@ const handleToggleFavorite = async (row) => {
   row.favoriteLoading = true
 
   try {
-    const res = await axios.post('http://localhost:8080/api/favorite/toggle', null, {
+    const res = await http.post('/favorite/toggle', null, {
       params: {
         userId: userId,
         planKey: row.planKey
@@ -371,7 +371,7 @@ const handleShowFavorites = async () => {
   }
 
   try {
-    const res = await axios.get('http://localhost:8080/api/favorite/list', {
+    const res = await http.get('/favorite/list', {
       params: { userId: userId }
     })
 
@@ -403,7 +403,7 @@ const handleRemoveFavorite = async (row) => {
   row.favoriteLoading = true
 
   try {
-    const res = await axios.post('http://localhost:8080/api/favorite/toggle', null, {
+    const res = await http.post('/favorite/toggle', null, {
       params: {
         userId: userId,
         planKey: row.planKey
@@ -439,7 +439,7 @@ const handleRemoveFavorite = async (row) => {
 const loadHotMajorRank = async () => {
   hotRankLoading.value = true
   try {
-    const res = await axios.get('http://localhost:8080/api/graph/hot-majors')
+    const res = await http.get('/graph/hot-majors')
     if (res.data.success) {
       hotMajorRankList.value = res.data.data || []
     }
@@ -465,7 +465,7 @@ const majorOptions = ref([])  // 专业下拉选项（从后端加载）
 // 加载专业列表
 const loadMajorOptions = async () => {
   try {
-    const res = await axios.get('http://localhost:8080/api/major-list')
+    const res = await http.get('/major-list')
     if (res.data.success) {
       majorOptions.value = res.data.data || []
     }
@@ -536,7 +536,7 @@ watch(targetProvince, async (newProvince) => {
       ...currentUser.value,
       province: newProvince
     }
-    await axios.post('http://localhost:8080/api/user/update', updateData)
+    await http.post('/user/update', updateData)
     // 更新本地存储的用户数据
     localStorage.setItem('user', JSON.stringify({ ...currentUser.value, province: newProvince }))
     currentUser.value.province = newProvince
@@ -555,7 +555,7 @@ const handleSearch = async () => {
   loading.value = true
   try {
     const userId = getUserId()
-    const res = await axios.get('http://localhost:8080/api/recommend', {
+    const res = await http.get('/recommend', {
       params: {
         targetMajor: targetMajor.value,
         targetProvince: targetProvince.value,

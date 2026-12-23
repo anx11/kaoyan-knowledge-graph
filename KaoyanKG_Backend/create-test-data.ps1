@@ -3,7 +3,8 @@
 # 用于填充收藏榜和好评榜数据
 # ============================================================
 
-$baseUrl = "http://localhost:8080"
+# 服务地址可通过环境变量 API_BASE_URL 覆盖（例如 http://localhost:8080）
+$baseUrl = if ($env:API_BASE_URL) { $env:API_BASE_URL.TrimEnd('/') } else { "http://localhost:8080" }
 
 # 用户信息（从数据库查询前几个用户）
 Write-Host "=== 第1步：获取用户列表 ===" -ForegroundColor Cyan

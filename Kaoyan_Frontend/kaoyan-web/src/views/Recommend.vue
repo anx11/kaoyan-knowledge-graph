@@ -211,7 +211,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from 'axios'
+import http from '@/api/http'
 import { ElMessage } from 'element-plus'
 import { Search, Star, StarFilled, Download, TrendCharts, User, Edit, ScaleToOriginal } from '@element-plus/icons-vue'
 import { useCompareStore } from '@/stores/compareStore'
@@ -238,7 +238,7 @@ const provinceOptions = ref(['不限'])
 // 加载省份列表
 const loadProvinceOptions = async () => {
   try {
-    const res = await axios.get('http://localhost:8080/api/user/provinces')
+    const res = await http.get('/user/provinces')
     if (res.data.code === 200 && res.data.data) {
       provinceOptions.value = ['不限', ...res.data.data]
     }
@@ -296,7 +296,7 @@ const getUsername = () => {
 // 加载专业列表
 const loadMajorOptions = async () => {
   try {
-    const res = await axios.get('http://localhost:8080/api/major-list')
+    const res = await http.get('/major-list')
     if (res.data.success) {
       majorOptions.value = res.data.data || []
     }
@@ -361,7 +361,7 @@ watch(() => searchForm.value.targetProvince, async (newProvince) => {
   if (!user?.username) return
 
   try {
-    await axios.post('http://localhost:8080/api/user/update', { ...user, province: newProvince })
+    await http.post('/user/update', { ...user, province: newProvince })
     localStorage.setItem('user', JSON.stringify({ ...user, province: newProvince }))
   } catch (e) {
     console.error('省份同步失败:', e)
@@ -380,7 +380,7 @@ const handleSearch = async () => {
 
   try {
     const userId = getUserId()
-    const res = await axios.get('http://localhost:8080/api/recommend', {
+    const res = await http.get('/recommend', {
       params: {
         targetMajor: searchForm.value.targetMajor,
         targetProvince: searchForm.value.targetProvince,
@@ -423,7 +423,7 @@ const handleToggleFavorite = async (row) => {
   row.favoriteLoading = true
 
   try {
-    const res = await axios.post('http://localhost:8080/api/favorite/toggle', null, {
+    const res = await http.post('/favorite/toggle', null, {
       params: { userId, planKey: row.planKey }
     })
 
@@ -481,7 +481,7 @@ const handleSubmitRating = async () => {
   ratingLoading.value = true
   try {
     const username = getUsername()
-    const res = await axios.post('http://localhost:8080/api/rating/add', {
+    const res = await http.post('/rating/add', {
       schoolName: currentRatingSchool.value,
       rating: ratingScore.value,
       username: username

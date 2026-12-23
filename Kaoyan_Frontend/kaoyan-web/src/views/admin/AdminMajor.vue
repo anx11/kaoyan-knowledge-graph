@@ -79,10 +79,10 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import axios from 'axios'
+import http from '@/api/http'
 import { Refresh, Delete } from '@element-plus/icons-vue'
 
-const BASE_URL = 'http://localhost:8080/api'
+const BASE_URL = '' // 统一使用 @/api/http 的 baseURL
 
 // 专业列表
 const majorList = ref([])
@@ -112,7 +112,7 @@ function getHeaders() {
 // 加载专业列表
 const loadMajors = async () => {
   try {
-    const res = await axios.get(`${BASE_URL}/admin/majors`, {
+    const res = await http.get(`${BASE_URL}/admin/majors`, {
       headers: getHeaders()
     })
     if (res.data.code === 200) {
@@ -142,7 +142,7 @@ const loadUniversities = async () => {
   if (!selectedMajorCode.value) return
   loadingSchool.value = true
   try {
-    const res = await axios.get(`${BASE_URL}/admin/majors/${selectedMajorCode.value}/universities`, {
+    const res = await http.get(`${BASE_URL}/admin/majors/${selectedMajorCode.value}/universities`, {
       headers: getHeaders()
     })
     if (res.data.code === 200) {
@@ -170,7 +170,7 @@ const handleDeleteRelation = (row) => {
     }
   ).then(async () => {
     try {
-      const res = await axios.delete(`${BASE_URL}/admin/major-relation`, {
+      const res = await http.delete(`${BASE_URL}/admin/major-relation`, {
         headers: getHeaders(),
         data: {
           universityName: row.universityName,

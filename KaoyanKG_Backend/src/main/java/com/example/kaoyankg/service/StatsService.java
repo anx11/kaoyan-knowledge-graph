@@ -142,7 +142,7 @@ public class StatsService {
 
     private long countCollectedRelations(org.neo4j.driver.Session session) {
         try {
-            return session.run("MATCH ()-[r:COLLECTED]->() RETURN count(r) AS count")
+            return session.run("MATCH ()-[r:FAVORITES]->() RETURN count(r) AS count")
                     .single()
                     .get("count")
                     .asLong();
@@ -241,7 +241,7 @@ public class StatsService {
         try {
             String cypher = """
                     MATCH (u:University)<-[r:RATED]-()
-                    WITH u.name AS schoolName, u.code AS schoolCode,
+                    WITH u.name AS schoolName, coalesce(u.code, '') AS schoolCode,
                          avg(r.score) AS avgRating, count(r) AS ratingCount
                     WHERE ratingCount >= 1
                     RETURN schoolName, schoolCode, avgRating, ratingCount
@@ -281,9 +281,9 @@ public class StatsService {
 
         try {
             String cypher = """
-                    MATCH (u:University)<-[r:COLLECTED]-()
-                    WITH u.name AS schoolName, u.code AS schoolCode, count(r) AS favoriteCount
-                    RETURN schoolName, schoolCode, favoriteCount
+                    MATCH (u:University)-[:HAS_DEPARTMENT]->(:Department)-[:OFFERS]->(ap:AdmissionPlan)<-[f:FAVORITES]-()
+                    WITH u, count(DISTINCT f) AS favoriteCount
+                    RETURN u.name AS schoolName, coalesce(u.code, '') AS schoolCode, favoriteCount
                     ORDER BY favoriteCount DESC
                     """;
 

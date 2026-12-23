@@ -1,12 +1,26 @@
 """
-解析 computer_majors_refined.csv，生成 Neo4j 原生导入工具所需的分离式 CSV 文件
-输出目录：D:\Code\yzw_shuju\csv\
+解析 cypher/computer_majors_refined.csv，生成 Neo4j Cypher LOAD CSV 所需的分离式节点/关系 CSV 文件
+默认输入：../cypher/computer_majors_refined.csv
+默认输出：当前脚本所在目录（csv/）
 """
-import csv, os, re
+import argparse, csv, os, re
+from pathlib import Path
 
-INPUT_FILE = r"D:\1\computer_majors_refined.csv"
-OUTPUT_DIR = r"D:\Code\yzw_shuju\csv"
+BASE_DIR = Path(__file__).resolve().parent
+parser = argparse.ArgumentParser(description="生成 Neo4j 图数据拆分 CSV")
+parser.add_argument("--input", default=str(BASE_DIR.parent / "cypher" / "computer_majors_refined.csv"),
+                    help="原始宽表 CSV 路径")
+parser.add_argument("--output", default=str(BASE_DIR),
+                    help="拆分 CSV 输出目录")
+args = parser.parse_args()
+
+INPUT_FILE = Path(args.input).resolve()
+OUTPUT_DIR = str(Path(args.output).resolve())
+if not INPUT_FILE.is_file():
+    raise SystemExit(f"输入文件不存在: {INPUT_FILE}")
 os.makedirs(OUTPUT_DIR, exist_ok=True)
+print(f"输入文件: {INPUT_FILE}")
+print(f"输出目录: {OUTPUT_DIR}")
 
 rows = []
 with open(INPUT_FILE, mode="r", encoding="utf-8-sig") as f:
@@ -95,7 +109,7 @@ for row in rows:
     if s4: edges_subject_4.add((plan_id, s4))
 
 def write_csv(filepath, headers, data_rows):
-    with open(filepath, mode="w", encoding="utf-8-sig", newline="") as f:
+    with open(filepath, mode="w", encoding="utf-8", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=headers)
         writer.writeheader()
         writer.writerows(data_rows)

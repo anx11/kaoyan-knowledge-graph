@@ -71,24 +71,18 @@ public class RecommendationService {
               AND ap.admissionCount > 0
 
             // ========== 4. 图结构物理连通性校验与评分 ==========
-            OPTIONAL MATCH (ap)-[:HAS_SCORE]->(sl:ScoreLine)
-
-            WITH user, univ, p, ap, targetMajor, targetProvince, sl,
+            WITH user, univ, p, ap, targetMajor, targetProvince,
                  CASE WHEN EXISTS { (univ)-[:LOCATED_IN]->(targetProvince) } THEN 20 ELSE 0 END +
-                 CASE WHEN univ.level CONTAINS '985' THEN 15 ELSE 0 END +
-                 CASE WHEN univ.level CONTAINS '211' THEN 10 ELSE 0 END +
+                 CASE WHEN coalesce(univ.level, '') CONTAINS '985' THEN 15 ELSE 0 END +
+                 CASE WHEN coalesce(univ.level, '') CONTAINS '211' THEN 10 ELSE 0 END +
                  CASE WHEN ap.admissionCount > 20 THEN 10
                       WHEN ap.admissionCount > 10 THEN 5
                       ELSE 0 END AS matchScore,
                  CASE
-                      WHEN sl IS NULL THEN 0
-                      WHEN size(collect(DISTINCT sl.year)) >= 3 THEN
-                           CASE
-                                WHEN avg(sl.score) < $score - 20 THEN 5
-                                WHEN avg(sl.score) < $score - 10 THEN 3
-                                ELSE 1
-                           END
-                      ELSE 0
+                      WHEN ap.score2023 IS NULL OR ap.score2024 IS NULL OR ap.score2025 IS NULL THEN 0
+                      WHEN (ap.score2023 + ap.score2024 + ap.score2025) / 3.0 < $score - 20 THEN 5
+                      WHEN (ap.score2023 + ap.score2024 + ap.score2025) / 3.0 < $score - 10 THEN 3
+                      ELSE 1
                  END AS trendScore
 
             // ========== 5. 组装结果 ==========
@@ -99,11 +93,15 @@ public class RecommendationService {
                    targetMajor.name AS major,
                    ap.score2024 AS minScore,
                    ap.admissionCount AS planCount,
-                   univ.level AS level,
+                   coalesce(univ.level, '') AS level,
                    matchScore,
                    trendScore,
                    matchScore + trendScore AS totalScore,
-                   collect(DISTINCT CASE WHEN sl IS NOT NULL THEN {year: sl.year, score: sl.score} ELSE null END) AS historyScores
+                   [x IN [
+                       CASE WHEN ap.score2023 IS NOT NULL THEN {year: 2023, score: ap.score2023} END,
+                       CASE WHEN ap.score2024 IS NOT NULL THEN {year: 2024, score: ap.score2024} END,
+                       CASE WHEN ap.score2025 IS NOT NULL THEN {year: 2025, score: ap.score2025} END
+                   ] WHERE x IS NOT NULL] AS historyScores
             ORDER BY totalScore DESC, ap.admissionCount DESC
             LIMIT 10
             """;
@@ -134,14 +132,23 @@ public class RecommendationService {
                 if (historyScoresVal != null && !historyScoresVal.isNull()) {
                     List<RecommendResponse.HistoryScore> historyScores = new ArrayList<>();
                     for (Object obj : historyScoresVal.asList()) {
-                        if (obj != null && obj instanceof Value item && !item.isNull()) {
-                            Map<String, Object> map = item.asMap();
+                        Map<String, Object> map = null;
+                        if (obj instanceof Value item && !item.isNull()) {
+                            map = item.asMap();
+                        } else if (obj instanceof Map<?, ?> rawMap) {
+                            @SuppressWarnings("unchecked")
+                            Map<String, Object> castMap = (Map<String, Object>) rawMap;
+                            map = castMap;
+                        }
+                        if (map != null) {
                             RecommendResponse.HistoryScore hs = new RecommendResponse.HistoryScore();
                             Object yearObj = map.get("year");
                             Object scoreObj = map.get("score");
-                            hs.setYear(yearObj != null ? ((Number) yearObj).intValue() : null);
-                            hs.setScore(scoreObj != null ? ((Number) scoreObj).intValue() : null);
-                            historyScores.add(hs);
+                            hs.setYear(yearObj instanceof Number ? ((Number) yearObj).intValue() : null);
+                            hs.setScore(scoreObj instanceof Number ? ((Number) scoreObj).intValue() : null);
+                            if (hs.getYear() != null || hs.getScore() != null) {
+                                historyScores.add(hs);
+                            }
                         }
                     }
                     resp.setHistoryScores(historyScores);

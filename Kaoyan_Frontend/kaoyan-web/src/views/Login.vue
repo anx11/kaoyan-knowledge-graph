@@ -39,7 +39,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from 'axios'
+import http from '@/api/http'
 import { ElMessage } from 'element-plus'
 import { User, Lock, Star } from '@element-plus/icons-vue' // 引入图标库
 
@@ -74,7 +74,7 @@ const submitAuth = async () => {
   try {
     if (isLogin.value) {
       // ===== 登录逻辑 =====
-      const res = await axios.post('http://localhost:8080/api/user/login', authForm.value)
+      const res = await http.post('/user/login', authForm.value)
       if (res.data.code === 200) {
         // 探照灯：严格检查后端是否真的传回了数据实体
         if (res.data.data && res.data.data !== null) {
@@ -96,7 +96,7 @@ const submitAuth = async () => {
       }
     } else {
       // ===== 注册逻辑 =====
-      const res = await axios.post('http://localhost:8080/api/user/register', authForm.value)
+      const res = await http.post('/user/register', authForm.value)
       if (res.data.code === 200) {
         ElMessage.success('注册成功！请使用新账号登录')
         // 自动把刚刚注册的账号填入登录框并切换回登录状态

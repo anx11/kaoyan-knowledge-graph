@@ -35,9 +35,8 @@ public class GraphService {
                 MATCH (u:University)-[:HAS_DEPARTMENT]->(d:Department)-[:OFFERS]->(ap:AdmissionPlan)-[:FOR_MAJOR]->(m:Major)
                 WHERE u.name = $schoolName
                 OPTIONAL MATCH (u)-[:LOCATED_IN]->(p:Province)
-                OPTIONAL MATCH (ap)-[:HAS_SCORE]->(sl:ScoreLine)
                 RETURN u.name AS school, p.name AS province, d.name AS college, m.name AS major, m.code AS majorCode,
-                       ap.direction AS direction, ap.admissionCount AS admissionCount, sl.score AS scoreLine
+                       ap.direction AS direction, ap.admissionCount AS admissionCount, ap.score2024 AS scoreLine
                 """;
 
         GraphDataDTO dto = new GraphDataDTO();
@@ -196,7 +195,7 @@ public class GraphService {
                        ap.score2023 AS score2023,
                        ap.score2024 AS score2024,
                        ap.score2025 AS score2025,
-                       ap.tutors AS tutor,
+                       ap.tutor AS tutor,
                        ap.soldierPlan AS soldierPlan,
                        ap.minorityPlan AS minorityPlan,
                        s1.name AS subject1,
@@ -271,7 +270,8 @@ public class GraphService {
                             ? r.get("admissionCount").asLong() : null);
                     // 设置最新分数线
                     mp.setScoreLine(latestScore);
-                    mp.setTutor(r.get("tutor") != null ? r.get("tutor").asString() : null);
+                    mp.setTutor(r.get("tutor") != null && !r.get("tutor").isNull()
+                            ? r.get("tutor").asString() : null);
 
                     // 组装初试科目文本
                     StringBuilder subjects = new StringBuilder();

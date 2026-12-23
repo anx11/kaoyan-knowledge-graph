@@ -76,7 +76,7 @@ public class CsvExportService {
         // University 节点
         List<University> universities = schoolRepository.findAll();
         for (University u : universities) {
-            String id = "uni_" + u.getCode();
+            String id = universityId(u);
             if (universityIds.add(id)) {
                 nodesBuilder.append(String.format("%s,University,\"%s\",%s,%s,%s,%s,\"%s\"\n",
                         id,
@@ -150,7 +150,7 @@ public class CsvExportService {
         for (University u : universities) {
             Province p = u.getProvince();
             if (p != null) {
-                String startId = "uni_" + u.getCode();
+                String startId = universityId(u);
                 String endId = "province_" + p.getName();
                 String key = startId + "|" + endId + "|LOCATED_IN";
                 if (relKeys.add(key)) {
@@ -165,7 +165,7 @@ public class CsvExportService {
             Set<Department> depts = u.getDepartments();
             if (depts != null) {
                 for (Department d : depts) {
-                    String startId = "uni_" + u.getCode();
+                    String startId = universityId(u);
                     String endId = "dept_" + d.getUni_dept_id();
                     String key = startId + "|" + endId + "|HAS_DEPARTMENT";
                     if (relKeys.add(key)) {
@@ -221,7 +221,7 @@ public class CsvExportService {
             Set<String> nodeIds = new HashSet<>();
             Set<String> relKeys = new HashSet<>();
 
-            String schoolId = "uni_" + targetSchool.getCode();
+            String schoolId = universityId(targetSchool);
             if (nodeIds.add(schoolId)) {
                 nodesBuilder.append(String.format("%s,University,\"%s\",%s\n",
                         schoolId,
@@ -283,6 +283,14 @@ public class CsvExportService {
             result.put("error", e.getMessage());
         }
         return result;
+    }
+
+    /**
+     * 生成院校节点导出 ID：优先使用 code，缺失时回退到院校名称
+     */
+    private String universityId(University u) {
+        String key = (u.getCode() != null && !u.getCode().trim().isEmpty()) ? u.getCode() : u.getName();
+        return "uni_" + key;
     }
 
     private String escapeCsv(String value) {

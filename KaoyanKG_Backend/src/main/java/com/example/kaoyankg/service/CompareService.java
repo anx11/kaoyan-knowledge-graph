@@ -96,19 +96,19 @@ public class CompareService {
         // 可选匹配招生计划（只匹配有效的）
         cypher.append("OPTIONAL MATCH (u)-[:HAS_DEPARTMENT]->(d:Department)-[:OFFERS]->(ap:AdmissionPlan)-[:FOR_MAJOR]->(m:Major)\n");
 
-        // 可选匹配评分和收藏
+        // 可选匹配评分（User→University）和收藏（User→AdmissionPlan）
         cypher.append("OPTIONAL MATCH (u)<-[r:RATED]-()\n");
-        cypher.append("OPTIONAL MATCH (u)<-[f:FAVORITE]-()\n");
+        cypher.append("OPTIONAL MATCH (ap)<-[f:FAVORITES]-()\n");
 
         // 聚合
         cypher.append("RETURN u.name AS schoolName,\n");
-        cypher.append("       u.code AS schoolCode,\n");
-        cypher.append("       u.level AS level,\n");
+        cypher.append("       coalesce(u.code, '') AS schoolCode,\n");
+        cypher.append("       coalesce(u.level, '') AS level,\n");
         cypher.append("       sum(ap.admissionCount) AS majorAdmissionCount,\n");
         cypher.append("       avg(ap.score2024) AS avgScoreLine,\n");
         cypher.append("       avg(r.score) AS avgRating,\n");
-        cypher.append("       count(r) AS ratingCount,\n");
-        cypher.append("       count(f) AS favoriteCount");
+        cypher.append("       count(DISTINCT r) AS ratingCount,\n");
+        cypher.append("       count(DISTINCT f) AS favoriteCount");
 
         return cypher.toString();
     }

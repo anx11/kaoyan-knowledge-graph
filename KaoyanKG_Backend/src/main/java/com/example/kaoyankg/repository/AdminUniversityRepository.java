@@ -21,13 +21,13 @@ public interface AdminUniversityRepository extends Neo4jRepository<University, S
     /**
      * 查询所有院校节点（仅节点属性，不含关系）
      */
-    @Query("MATCH (u:University) RETURN u.code AS code, u.name AS name, u.level AS level, u.rank AS rank, u.type AS type, u.description AS description")
+    @Query("MATCH (u:University) RETURN coalesce(u.code, '') AS code, u.name AS name, coalesce(u.level, '') AS level, u.rank AS rank, coalesce(u.type, '') AS type, coalesce(u.description, '') AS description")
     List<University> findAllNodes();
 
     /**
      * 根据 name 查询单个院校节点
      */
-    @Query("MATCH (u:University {name: $name}) RETURN u.code AS code, u.name AS name, u.level AS level, u.rank AS rank, u.type AS type, u.description AS description")
+    @Query("MATCH (u:University {name: $name}) RETURN coalesce(u.code, '') AS code, u.name AS name, coalesce(u.level, '') AS level, u.rank AS rank, coalesce(u.type, '') AS type, coalesce(u.description, '') AS description")
     Optional<University> findByName(@Param("name") String name);
 
     /**
@@ -39,6 +39,6 @@ public interface AdminUniversityRepository extends Neo4jRepository<University, S
     /**
      * 根据名称模糊搜索院校
      */
-    @Query("MATCH (u:University) WHERE u.name CONTAINS $keyword RETURN u.code AS code, u.name AS name, u.level AS level, u.rank AS rank, u.type AS type, u.description AS description")
+    @Query("MATCH (u:University) WHERE u.name CONTAINS $keyword RETURN coalesce(u.code, '') AS code, u.name AS name, coalesce(u.level, '') AS level, u.rank AS rank, coalesce(u.type, '') AS type, coalesce(u.description, '') AS description")
     List<University> searchByName(@Param("keyword") String keyword);
 }

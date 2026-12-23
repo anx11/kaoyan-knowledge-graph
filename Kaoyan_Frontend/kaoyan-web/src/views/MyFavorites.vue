@@ -74,7 +74,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from 'axios'
+import http from '@/api/http'
 import { ElMessage } from 'element-plus'
 import { Star, Delete } from '@element-plus/icons-vue'
 
@@ -98,7 +98,7 @@ const loadFavorites = async () => {
 
   loading.value = true
   try {
-    const res = await axios.get('http://localhost:8080/api/favorite/list', {
+    const res = await http.get('/favorite/list', {
       params: { userId }
     })
 
@@ -120,7 +120,7 @@ const handleRemove = async (row) => {
   if (!userId) return
 
   try {
-    const res = await axios.post('http://localhost:8080/api/favorite/toggle', null, {
+    const res = await http.post('/favorite/toggle', null, {
       params: { userId, planKey: row.planKey }
     })
 

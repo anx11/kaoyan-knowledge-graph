@@ -81,9 +81,9 @@
           </div>
         </template>
         <!-- 数据来源说明 -->
-        <div v-if="scoreDataSource === 'mock'" class="data-source-tip">
+        <div v-if="scoreDataSource === 'empty'" class="data-source-tip">
           <el-icon><InfoFilled /></el-icon>
-          <span>当前展示示例数据，导入历年分数线后可查看真实历史趋势</span>
+          <span>暂无历年分数线数据，生成演示数据后可查看走势</span>
         </div>
         <div ref="lineChartRef" class="line-chart-container"></div>
       </el-card>
@@ -176,7 +176,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import axios from 'axios'
+import http from '@/api/http'
 import { ElMessage } from 'element-plus'
 import { ArrowLeft, LocationFilled, Refresh, InfoFilled, ScaleToOriginal } from '@element-plus/icons-vue'
 import { useCompareStore } from '@/stores/compareStore'
@@ -192,7 +192,7 @@ const schoolName = ref(decodeURIComponent(route.params.name || ''))
 const loading = ref(false)
 const graphLoading = ref(false)
 const lineChartLoading = ref(false)
-const scoreDataSource = ref('mock')  // 'mock' | 'real'
+const scoreDataSource = ref('empty')  // 'empty' | 'real'
 const schoolData = ref({
   schoolName: '',
   province: '',
@@ -266,7 +266,7 @@ const loadSchoolDetail = async () => {
   if (!schoolName.value) return
   loading.value = true
   try {
-    const res = await axios.get('http://localhost:8080/api/graph/school/detail', {
+    const res = await http.get('/graph/school/detail', {
       params: { schoolName: schoolName.value }
     })
     if (res.data.success) {
@@ -290,7 +290,7 @@ const loadGraphData = async () => {
   if (!schoolName.value) return
   graphLoading.value = true
   try {
-    const res = await axios.get('http://localhost:8080/api/graph/school', {
+    const res = await http.get('/graph/school', {
       params: { schoolName: schoolName.value }
     })
     if (res.data.success) {
@@ -310,18 +310,23 @@ const loadRealScoreLines = async () => {
   if (!schoolName.value) return
   lineChartLoading.value = true
   try {
-    const res = await axios.get('http://localhost:8080/api/graph/score-trend', {
+    const res = await http.get('/graph/score-trend', {
       params: { schoolName: schoolName.value }
     })
     if (res.data.success && res.data.data && res.data.data.length > 0) {
       scoreDataSource.value = 'real'
       schoolData.value.scoreTrends = res.data.data
-      await nextTick()
-      renderLineChart()
+    } else {
+      scoreDataSource.value = 'empty'
+      schoolData.value.scoreTrends = []
     }
+    await nextTick()
+    renderLineChart()
   } catch (error) {
-    console.warn('获取历年分数线数据失败，使用示例数据:', error)
-    scoreDataSource.value = 'mock'
+    console.warn('获取历年分数线数据失败:', error)
+    scoreDataSource.value = 'empty'
+    await nextTick()
+    renderLineChart()
   } finally {
     lineChartLoading.value = false
   }
@@ -329,10 +334,10 @@ const loadRealScoreLines = async () => {
 
 // 刷新分数线图表
 const refreshScoreChart = async () => {
-  scoreDataSource.value = 'mock'
+  scoreDataSource.value = 'empty'
   await loadRealScoreLines()
-  if (scoreDataSource.value === 'mock') {
-    ElMessage.info('暂无历年分数线数据，当前展示示例趋势')
+  if (scoreDataSource.value === 'empty') {
+    ElMessage.info('暂无历年分数线数据')
   }
 }
 

@@ -76,10 +76,10 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import axios from 'axios'
+import http from '@/api/http'
 import { Refresh, Delete, Key } from '@element-plus/icons-vue'
 
-const BASE_URL = 'http://localhost:8080/api'
+const BASE_URL = '' // 统一使用 @/api/http 的 baseURL
 
 const tableData = ref([])
 const loading = ref(false)
@@ -104,7 +104,7 @@ function getHeaders() {
 const loadData = async () => {
   loading.value = true
   try {
-    const res = await axios.get(`${BASE_URL}/admin/users`, {
+    const res = await http.get(`${BASE_URL}/admin/users`, {
       headers: getHeaders()
     })
     if (res.data.code === 200) {
@@ -131,7 +131,7 @@ const handleDelete = (row) => {
     }
   ).then(async () => {
     try {
-      const res = await axios.delete(`${BASE_URL}/admin/users/${row.username}`, {
+      const res = await http.delete(`${BASE_URL}/admin/users/${row.username}`, {
         headers: getHeaders()
       })
       if (res.data.code === 200) {
@@ -159,7 +159,7 @@ const handleResetPassword = (row) => {
     }
   ).then(async () => {
     try {
-      const res = await axios.put(
+      const res = await http.put(
         `${BASE_URL}/admin/users/${row.username}/reset-password`,
         {},
         { headers: getHeaders() }
@@ -179,7 +179,7 @@ const handleResetPassword = (row) => {
 // 角色切换
 const handleRoleChange = async (newRole, row) => {
   try {
-    const res = await axios.put(
+    const res = await http.put(
       `${BASE_URL}/admin/users/${row.username}/role`,
       { role: newRole },
       { headers: getHeaders() }

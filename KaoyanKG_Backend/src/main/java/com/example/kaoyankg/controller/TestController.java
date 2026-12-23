@@ -152,7 +152,7 @@ public class TestController {
     public ResponseEntity<Map<String, Object>> getSchoolsNative() {
         Map<String, Object> response = new HashMap<>();
         try (org.neo4j.driver.Session session = neo4jDriver.session()) {
-            List<Record> records = session.run("MATCH (u:University) RETURN u.name AS name, u.code AS code LIMIT 10").list();
+            List<Record> records = session.run("MATCH (u:University) RETURN u.name AS name, coalesce(u.code, '') AS code LIMIT 10").list();
             List<Map<String, Object>> data = new ArrayList<>();
             for (Record r : records) {
                 Map<String, Object> row = new HashMap<>();

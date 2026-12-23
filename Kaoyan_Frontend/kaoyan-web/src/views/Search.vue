@@ -137,7 +137,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from 'axios'
+import http from '@/api/http'
 import { ElMessage } from 'element-plus'
 import { Document, Search, ScaleToOriginal } from '@element-plus/icons-vue'
 import { useCompareStore } from '@/stores/compareStore'
@@ -188,7 +188,7 @@ const handleQuery = async () => {
     if (queryForm.value.minScore !== null) params.minScore = queryForm.value.minScore
     if (queryForm.value.maxScore !== null) params.maxScore = queryForm.value.maxScore
 
-    const res = await axios.get('http://localhost:8080/api/recommend', { params })
+    const res = await http.get('/recommend', { params })
 
     if (res.data.success) {
       tableData.value = res.data.data || []

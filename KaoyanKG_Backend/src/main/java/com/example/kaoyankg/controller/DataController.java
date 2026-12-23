@@ -138,19 +138,20 @@ public class DataController {
                 if (admin != null) {
                     Long userId = admin.getId();
 
-                    // 创建收藏关系（收藏前10所院校）
+                    // 创建收藏关系（收藏前10个招生计划，统一为 User-[:FAVORITES]->AdmissionPlan）
                     session.run("""
                         MATCH (usr:User {userId: $userId})
-                        MATCH (u:University)
-                        WITH usr, u ORDER BY u.code LIMIT 10
-                        MERGE (usr)-[:FAVORITES {createTime: datetime()}]->(u)
+                        MATCH (ap:AdmissionPlan)
+                        WITH usr, ap ORDER BY ap.id LIMIT 10
+                        MERGE (usr)-[f:FAVORITES]->(ap)
+                        ON CREATE SET f.createdAt = datetime()
                         """, org.neo4j.driver.Values.parameters("userId", userId));
 
                     // 创建评分关系（评分前5所院校）
                     session.run("""
                         MATCH (usr:User {userId: $userId})
                         MATCH (u:University)
-                        WITH usr, u ORDER BY u.code LIMIT 5
+                        WITH usr, u ORDER BY u.name LIMIT 5
                         MERGE (usr)-[:RATED {score: toInteger(rand() * 3 + 3), comment: '测试评分', createTime: datetime()}]->(u)
                         """, org.neo4j.driver.Values.parameters("userId", userId));
                 }

@@ -58,7 +58,7 @@ public class CrawlerImportRepository {
 
         String cypher = """
             UNWIND $batch AS row
-            MERGE (d:Department {uniDeptId: row.uniDeptId})
+            MERGE (d:Department {uni_dept_id: row.uniDeptId})
             SET d.name = row.deptName,
                 d.schoolName = row.schoolName
             """;
@@ -94,7 +94,7 @@ public class CrawlerImportRepository {
 
         String cypher = """
             UNWIND $batch AS row
-            MERGE (ap:AdmissionPlan {planId: row.planId})
+            MERGE (ap:AdmissionPlan {id: row.planId})
             SET ap.direction = row.direction,
                 ap.examMode = row.examMode,
                 ap.studyMode = row.studyMode,
@@ -116,7 +116,7 @@ public class CrawlerImportRepository {
         String cypher = """
             UNWIND $batch AS row
             MATCH (u:University {name: row.schoolName})
-            MATCH (d:Department {uniDeptId: row.uniDeptId})
+            MATCH (d:Department {uni_dept_id: row.uniDeptId})
             MERGE (u)-[:HAS_DEPARTMENT]->(d)
             """;
 
@@ -134,8 +134,8 @@ public class CrawlerImportRepository {
 
         String cypher = """
             UNWIND $batch AS row
-            MATCH (d:Department {uniDeptId: row.uniDeptId})
-            MATCH (ap:AdmissionPlan {planId: row.planId})
+            MATCH (d:Department {uni_dept_id: row.uniDeptId})
+            MATCH (ap:AdmissionPlan {id: row.planId})
             MERGE (d)-[:OFFERS]->(ap)
             """;
 
@@ -153,7 +153,7 @@ public class CrawlerImportRepository {
 
         String cypher = """
             UNWIND $batch AS row
-            MATCH (ap:AdmissionPlan {planId: row.planId})
+            MATCH (ap:AdmissionPlan {id: row.planId})
             MATCH (m:Major {code: row.majorCode})
             MERGE (ap)-[:FOR_MAJOR]->(m)
             """;

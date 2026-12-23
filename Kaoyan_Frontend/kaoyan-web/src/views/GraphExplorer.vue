@@ -138,7 +138,7 @@
 import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import * as echarts from 'echarts'
-import axios from 'axios'
+import http from '@/api/http'
 import { ElMessage } from 'element-plus'
 import { Search, Connection, School, Document, ArrowRight, Timer } from '@element-plus/icons-vue'
 
@@ -294,7 +294,7 @@ const handleSearch = async () => {
   activeCardId.value = ''
 
   try {
-    const res = await axios.get('http://localhost:8080/api/graph/search', {
+    const res = await http.get('/graph/search', {
       params: { keyword: keyword.value.trim() }
     })
 

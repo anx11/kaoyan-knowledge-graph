@@ -149,7 +149,7 @@
 <script setup>
 import { ref, computed, onMounted, watch, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from 'axios'
+import http from '@/api/http'
 import { ElMessage } from 'element-plus'
 import { ScaleToOriginal, DataAnalysis, Delete, Download, Filter, TrendCharts, Search, Clock } from '@element-plus/icons-vue'
 import { useCompareStore } from '@/stores/compareStore'
@@ -187,7 +187,7 @@ const selectedSchools = computed(() => {
 // 加载专业列表
 const loadMajorOptions = async () => {
   try {
-    const res = await axios.get('http://localhost:8080/api/major-list')
+    const res = await http.get('/major-list')
     if (res.data.success) {
       majorOptions.value = res.data.data || []
     }
@@ -283,7 +283,7 @@ const handleCompare = async () => {
   loading.value = true
 
   try {
-    const res = await axios.post('http://localhost:8080/api/compare/schools', {
+    const res = await http.post('/compare/schools', {
       schoolNames: selectedSchools.value,
       majorName: majorName.value || null
     })

@@ -13,8 +13,11 @@ import org.springframework.data.neo4j.core.schema.Property;
 @AllArgsConstructor
 public class AdmissionPlan {
 
+    /**
+     * 招生计划业务 ID（研招网原始计划 id，统一按字符串处理）
+     */
     @Id
-    private Long id;
+    private String id;
 
     @Property("direction")
     private String direction;
@@ -36,4 +39,13 @@ public class AdmissionPlan {
 
     @Property("minorityPlan")
     private String minorityPlan;
+
+    @Property("score2023")
+    private Integer score2023;
+
+    @Property("score2024")
+    private Integer score2024;
+
+    @Property("score2025")
+    private Integer score2025;
 }

@@ -61,7 +61,7 @@ public class RatingRepository {
                              r.updateTime = $now
                 RETURN r.score AS score, r.comment AS comment, r.ratingType AS ratingType,
                        r.planKey AS planKey, r.createTime AS createTime, r.updateTime AS updateTime,
-                       uni.name AS schoolName, uni.code AS schoolCode
+                       uni.name AS schoolName, coalesce(uni.code, '') AS schoolCode
                 """;
 
         try (Session session = neo4jDriver.session()) {
@@ -95,8 +95,8 @@ public class RatingRepository {
                 MATCH (u)-[r:RATED]->(uni:University)
                 RETURN u.userId AS userId,
                        uni.name AS schoolName,
-                       uni.code AS schoolCode,
-                       uni.level AS level,
+                       coalesce(uni.code, '') AS schoolCode,
+                       coalesce(uni.level, '') AS level,
                        r.score AS score,
                        r.comment AS comment,
                        r.ratingType AS ratingType,
@@ -133,11 +133,12 @@ public class RatingRepository {
         String cypher = """
                 MERGE (u:User {userId: $userId})
                 WITH u
-                MATCH (u)-[r:RATED]->(uni:University {code: $schoolCode})
+                MATCH (u)-[r:RATED]->(uni:University)
+                WHERE uni.code = $schoolCode OR uni.name = $schoolCode
                 RETURN u.userId AS userId,
                        uni.name AS schoolName,
-                       uni.code AS schoolCode,
-                       uni.level AS level,
+                       coalesce(uni.code, '') AS schoolCode,
+                       coalesce(uni.level, '') AS level,
                        r.score AS score,
                        r.comment AS comment,
                        r.ratingType AS ratingType,
@@ -197,7 +198,8 @@ public class RatingRepository {
      */
     public Double getAverageRating(String schoolCode) {
         String cypher = """
-                MATCH (u:User)-[r:RATED]->(uni:University {code: $schoolCode})
+                MATCH (u:User)-[r:RATED]->(uni:University)
+                WHERE uni.code = $schoolCode OR uni.name = $schoolCode
                 RETURN avg(r.score) AS avgScore
                 """;
 
@@ -220,7 +222,8 @@ public class RatingRepository {
      */
     public Long getRatingCount(String schoolCode) {
         String cypher = """
-                MATCH (u:User)-[r:RATED]->(uni:University {code: $schoolCode})
+                MATCH (u:User)-[r:RATED]->(uni:University)
+                WHERE uni.code = $schoolCode OR uni.name = $schoolCode
                 RETURN count(r) AS ratingCount
                 """;
 
@@ -328,7 +331,7 @@ public class RatingRepository {
      */
     public long countGarbledFavorites() {
         String cypher = """
-                MATCH (u:University)<-[r:COLLECTED]-()
+                MATCH (u:University)-[:HAS_DEPARTMENT]->(:Department)-[:OFFERS]->(ap:AdmissionPlan)<-[r:FAVORITES]-()
                 WHERE u.name IS NOT NULL AND NOT u.name =~ '.*[\\u4e00-\\u9fa5]+.*'
                 RETURN count(r) AS count
                 """;
@@ -346,7 +349,7 @@ public class RatingRepository {
      */
     public long deleteGarbledFavorites() {
         String cypher = """
-                MATCH (u:University)<-[r:COLLECTED]-()
+                MATCH (u:University)-[:HAS_DEPARTMENT]->(:Department)-[:OFFERS]->(ap:AdmissionPlan)<-[r:FAVORITES]-()
                 WHERE u.name IS NOT NULL AND NOT u.name =~ '.*[\\u4e00-\\u9fa5]+.*'
                 DELETE r
                 RETURN count(r) AS deletedCount
@@ -361,12 +364,12 @@ public class RatingRepository {
     }
 
     /**
-     * 统计乱码学校节点（没有code或code为null的学校，通常是评分时错误创建的）
+     * 统计名称异常（缺失或不含中文）的学校节点，通常是评分时错误创建的
      */
     public long countGarbledSchools() {
         String cypher = """
                 MATCH (u:University)
-                WHERE u.code IS NULL OR u.code = 'null' OR u.code = ''
+                WHERE u.name IS NULL OR NOT u.name =~ '.*[\\u4e00-\\u9fa5]+.*'
                 RETURN count(u) AS count
                 """;
 
@@ -385,7 +388,7 @@ public class RatingRepository {
     public long deleteGarbledSchools() {
         String cypher = """
                 MATCH (u:University)
-                WHERE u.code IS NULL OR u.code = 'null' OR u.code = ''
+                WHERE u.name IS NULL OR NOT u.name =~ '.*[\\u4e00-\\u9fa5]+.*'
                 DETACH DELETE u
                 RETURN count(u) AS deletedCount
                 """;
@@ -408,12 +411,12 @@ public class RatingRepository {
         try (Session session = neo4jDriver.session()) {
             String cypher = """
                     MATCH (u:University)
-                    WHERE u.code IS NULL OR u.code = 'null' OR u.code = ''
+                    WHERE u.name IS NULL OR NOT u.name =~ '.*[\\u4e00-\\u9fa5]+.*'
                     OPTIONAL MATCH (u)<-[r:RATED]-(usr:User)
                     WITH u, collect({score: r.score, userId: usr.userId, createTime: r.createTime}) AS ratings
-                    OPTIONAL MATCH (u)<-[c:COLLECTED]-(usr2:User)
-                    WITH u, ratings, collect({userId: usr2.userId, createTime: c.createTime}) AS favorites
-                    RETURN u.name AS schoolName, u.code AS schoolCode, ratings, favorites
+                    OPTIONAL MATCH (u)-[:HAS_DEPARTMENT]->(:Department)-[:OFFERS]->(ap:AdmissionPlan)<-[c:FAVORITES]-(usr2:User)
+                    WITH u, ratings, collect(DISTINCT {userId: usr2.userId, createTime: c.createTime}) AS favorites
+                    RETURN u.name AS schoolName, coalesce(u.code, '') AS schoolCode, ratings, favorites
                     """;
 
             List<Record> records = session.run(cypher).list();

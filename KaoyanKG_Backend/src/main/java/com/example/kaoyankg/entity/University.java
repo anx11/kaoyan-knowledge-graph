@@ -16,11 +16,14 @@ import java.util.Set;
 @Node("University")
 public class University {
 
+    /**
+     * 院校名称作为业务唯一键（当前数据集不含学校代码）
+     */
     @Id
-    private String code;
-
-    @Property("name")
     private String name;
+
+    @Property("code")
+    private String code;
 
     @Property("level")
     private String level;

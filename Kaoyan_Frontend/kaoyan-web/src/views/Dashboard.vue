@@ -143,7 +143,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, markRaw } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from 'axios'
+import http from '@/api/http'
 import * as echarts from 'echarts'
 import {
   TrendCharts, Search, Connection, Star, Menu, DataAnalysis,
@@ -198,7 +198,7 @@ const loadUserInfo = () => {
 const loadStats = async () => {
   statsLoading.value = true
   try {
-    const res = await axios.get('http://localhost:8080/api/stats')
+    const res = await http.get('/stats')
     if (res.data.code === 200) {
       statsData.value = res.data.data || {}
       // 等待 DOM 更新后渲染图表

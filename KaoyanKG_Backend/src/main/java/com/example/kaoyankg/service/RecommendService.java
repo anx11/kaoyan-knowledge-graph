@@ -88,7 +88,6 @@ public class RecommendService {
         // 构建 Cypher 查询（星型图谱模型）
         // 路径: University -[:HAS_DEPARTMENT]-> Department -[:OFFERS]-> AdmissionPlan -[:FOR_MAJOR]-> Major
         //       AdmissionPlan -[:SUBJECT_1/2/3/4]-> ExamSubject
-        //       AdmissionPlan -[:HAS_SCORE]-> ScoreLine
         //       University -[:LOCATED_IN]-> Province
         //
         // 【重要】当专业为空时，需要按学校聚合，避免一所学校的多个专业产生笛卡尔积
@@ -117,15 +116,12 @@ public class RecommendService {
         cypherBuilder.append("OPTIONAL MATCH (ap)-[:SUBJECT_3]->(s3:ExamSubject)\n");
         cypherBuilder.append("OPTIONAL MATCH (ap)-[:SUBJECT_4]->(s4:ExamSubject)\n");
 
-        // 追加 ScoreLine 关系（使用 OPTIONAL MATCH 容错）
-        cypherBuilder.append("OPTIONAL MATCH (ap)-[:HAS_SCORE]->(sl:ScoreLine)\n");
-
         // 查询当前用户是否收藏该院校计划（解决 N+1 问题）
         // 【重要】使用 WITH 隔离作用域，确保前面的 OPTIONAL MATCH 结果正确传递
         if (userId != null) {
-            cypherBuilder.append("WITH univ, p, d, ap, m, s1, s2, s3, s4, sl\n");
+            cypherBuilder.append("WITH univ, p, d, ap, m, s1, s2, s3, s4\n");
             cypherBuilder.append("OPTIONAL MATCH (usr:User {userId: $userId})\n");
-            cypherBuilder.append("WITH univ, p, d, ap, m, s1, s2, s3, s4, sl, usr\n");
+            cypherBuilder.append("WITH univ, p, d, ap, m, s1, s2, s3, s4, usr\n");
             cypherBuilder.append("OPTIONAL MATCH (usr)-[:FAVORITES]->(ap)\n");
         }
 
@@ -133,15 +129,15 @@ public class RecommendService {
         if (majorEmpty) {
             // 【专业为空时】按学校聚合，返回每所学校聚合后的专业列表
             if (userId != null) {
-                cypherBuilder.append("WITH univ, p, d, ap, m, s1, s2, s3, s4, sl, usr\n");
+                cypherBuilder.append("WITH univ, p, d, ap, m, s1, s2, s3, s4, usr\n");
                 cypherBuilder.append("ORDER BY ap.score2024 DESC\n");
-                cypherBuilder.append("WITH univ, p, d, ap, s1, s2, s3, s4, sl, usr, COLLECT(DISTINCT m.name) AS majorNameList\n");
-                cypherBuilder.append("WITH univ, p, COLLECT({dName: d.name, ap: ap, majorNameList: majorNameList, s1: s1, s2: s2, s3: s3, s4: s4, sl: sl, usr: usr}) AS details\n");
+                cypherBuilder.append("WITH univ, p, d, ap, s1, s2, s3, s4, usr, COLLECT(DISTINCT m.name) AS majorNameList\n");
+                cypherBuilder.append("WITH univ, p, COLLECT({dName: d.name, ap: ap, majorNameList: majorNameList, s1: s1, s2: s2, s3: s3, s4: s4, usr: usr}) AS details\n");
                 cypherBuilder.append("UNWIND details AS detail\n");
                 cypherBuilder.append("WITH univ, p, detail.dName AS collegeName, detail.ap AS ap, detail.majorNameList AS majorNameList,\n");
-                cypherBuilder.append("     detail.s1 AS s1, detail.s2 AS s2, detail.s3 AS s3, detail.s4 AS s4, detail.sl AS sl, detail.usr AS usr\n");
-                cypherBuilder.append("RETURN univ.name AS schoolName, univ.code AS schoolCode, p.name AS location, univ.level AS level, collegeName,\n");
-                cypherBuilder.append("     ap.direction AS direction, ap.studyMode AS studyMode, ap.admissionCount AS admissionCount, ap.tutors AS tutors,\n");
+                cypherBuilder.append("     detail.s1 AS s1, detail.s2 AS s2, detail.s3 AS s3, detail.s4 AS s4, detail.usr AS usr\n");
+                cypherBuilder.append("RETURN univ.name AS schoolName, coalesce(univ.code, '') AS schoolCode, p.name AS location, coalesce(univ.level, '') AS level, collegeName,\n");
+                cypherBuilder.append("     ap.direction AS direction, ap.studyMode AS studyMode, ap.admissionCount AS admissionCount, ap.tutor AS tutors,\n");
                 cypherBuilder.append("     s1.name AS subject1, s2.name AS subject2, s3.name AS subject3, s4.name AS subject4,\n");
                 cypherBuilder.append("     ap.score2024 AS historyScore,\n");
                 cypherBuilder.append("     majorNameList,\n");
@@ -149,15 +145,15 @@ public class RecommendService {
                 cypherBuilder.append("     univ.name + ':::' + collegeName AS planKey\n");
                 cypherBuilder.append("LIMIT 100\n");
             } else {
-                cypherBuilder.append("WITH univ, p, d, ap, m, s1, s2, s3, s4, sl\n");
+                cypherBuilder.append("WITH univ, p, d, ap, m, s1, s2, s3, s4\n");
                 cypherBuilder.append("ORDER BY ap.score2024 DESC\n");
-                cypherBuilder.append("WITH univ, p, d, ap, s1, s2, s3, s4, sl, COLLECT(DISTINCT m.name) AS majorNameList\n");
-                cypherBuilder.append("WITH univ, p, COLLECT({dName: d.name, ap: ap, majorNameList: majorNameList, s1: s1, s2: s2, s3: s3, s4: s4, sl: sl}) AS details\n");
+                cypherBuilder.append("WITH univ, p, d, ap, s1, s2, s3, s4, COLLECT(DISTINCT m.name) AS majorNameList\n");
+                cypherBuilder.append("WITH univ, p, COLLECT({dName: d.name, ap: ap, majorNameList: majorNameList, s1: s1, s2: s2, s3: s3, s4: s4}) AS details\n");
                 cypherBuilder.append("UNWIND details AS detail\n");
                 cypherBuilder.append("WITH univ, p, detail.dName AS collegeName, detail.ap AS ap, detail.majorNameList AS majorNameList,\n");
-                cypherBuilder.append("     detail.s1 AS s1, detail.s2 AS s2, detail.s3 AS s3, detail.s4 AS s4, detail.sl AS sl\n");
-                cypherBuilder.append("RETURN univ.name AS schoolName, univ.code AS schoolCode, p.name AS location, univ.level AS level, collegeName,\n");
-                cypherBuilder.append("     ap.direction AS direction, ap.studyMode AS studyMode, ap.admissionCount AS admissionCount, ap.tutors AS tutors,\n");
+                cypherBuilder.append("     detail.s1 AS s1, detail.s2 AS s2, detail.s3 AS s3, detail.s4 AS s4\n");
+                cypherBuilder.append("RETURN univ.name AS schoolName, coalesce(univ.code, '') AS schoolCode, p.name AS location, coalesce(univ.level, '') AS level, collegeName,\n");
+                cypherBuilder.append("     ap.direction AS direction, ap.studyMode AS studyMode, ap.admissionCount AS admissionCount, ap.tutor AS tutors,\n");
                 cypherBuilder.append("     s1.name AS subject1, s2.name AS subject2, s3.name AS subject3, s4.name AS subject4,\n");
                 cypherBuilder.append("     ap.score2024 AS historyScore,\n");
                 cypherBuilder.append("     majorNameList,\n");
@@ -168,10 +164,10 @@ public class RecommendService {
         } else {
             // 【专业不为空时】保持原有逻辑，每条记录代表一个招生方向
             // 查询历届分数线（从 AdmissionPlan 的 score2023/2024/2025 属性获取）
-            cypherBuilder.append("RETURN univ.code AS schoolCode,\n");
+            cypherBuilder.append("RETURN coalesce(univ.code, '') AS schoolCode,\n");
             cypherBuilder.append("       univ.name AS schoolName,\n");
             cypherBuilder.append("       p.name AS location,\n");
-            cypherBuilder.append("       univ.level AS level,\n");
+            cypherBuilder.append("       coalesce(univ.level, '') AS level,\n");
             cypherBuilder.append("       d.name AS collegeName,\n");
             cypherBuilder.append("       m.name AS majorName,\n");
             cypherBuilder.append("       m.code AS majorCode,\n");
@@ -179,7 +175,7 @@ public class RecommendService {
             cypherBuilder.append("       ap.direction AS direction,\n");
             cypherBuilder.append("       ap.studyMode AS studyMode,\n");
             cypherBuilder.append("       ap.admissionCount AS admissionCount,\n");
-            cypherBuilder.append("       ap.tutors AS tutors,\n");
+            cypherBuilder.append("       ap.tutor AS tutors,\n");
             cypherBuilder.append("       s1.name AS subject1,\n");
             cypherBuilder.append("       s2.name AS subject2,\n");
             cypherBuilder.append("       s3.name AS subject3,\n");
@@ -504,7 +500,6 @@ public class RecommendService {
             OPTIONAL MATCH (ap)-[:SUBJECT_2]->(s2:ExamSubject)
             OPTIONAL MATCH (ap)-[:SUBJECT_3]->(s3:ExamSubject)
             OPTIONAL MATCH (ap)-[:SUBJECT_4]->(s4:ExamSubject)
-            OPTIONAL MATCH (ap)-[:HAS_SCORE]->(sl:ScoreLine)
             RETURN univ.name AS schoolName,
                    p.name AS location,
                    univ.level AS level,
@@ -515,7 +510,7 @@ public class RecommendService {
                    ap.direction AS direction,
                    ap.studyMode AS studyMode,
                    ap.admissionCount AS admissionCount,
-                   ap.tutors AS tutors,
+                   ap.tutor AS tutors,
                    s1.name AS subject1,
                    s2.name AS subject2,
                    s3.name AS subject3,

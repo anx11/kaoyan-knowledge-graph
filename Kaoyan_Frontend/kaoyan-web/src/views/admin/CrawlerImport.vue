@@ -197,7 +197,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import axios from 'axios'
+import http, { apiUrl } from '@/api/http'
 import {
   UploadFilled,
   InfoFilled,
@@ -207,7 +207,7 @@ import {
   Loading
 } from '@element-plus/icons-vue'
 
-const uploadUrl = 'http://localhost:8080/api/admin/import'
+const uploadUrl = apiUrl('/admin/import')
 const uploadRef = ref(null)
 const fileList = ref([])
 const currentFile = ref(null)
@@ -231,7 +231,7 @@ const loadStats = async () => {
   statsLoading.value = true
   try {
     const user = JSON.parse(localStorage.getItem('user') || '{}')
-    const res = await axios.get('http://localhost:8080/api/admin/stats', {
+    const res = await http.get('/admin/stats', {
       headers: { 'x-username': user.username }
     })
     if (res.data.success) {

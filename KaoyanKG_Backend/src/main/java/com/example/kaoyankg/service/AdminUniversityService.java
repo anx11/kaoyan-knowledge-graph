@@ -61,8 +61,9 @@ public class AdminUniversityService {
         if (cnt > 0) {
             throw new IllegalArgumentException("该院校已存在");
         }
-        // code 字段不再使用，保持为空
-        university.setCode(null);
+        if (university.getCode() != null && university.getCode().trim().isEmpty()) {
+            university.setCode(null);
+        }
         return neo4jTemplate.save(university);
     }
 
@@ -93,6 +94,7 @@ public class AdminUniversityService {
             // 构建新节点属性
             University newNode = new University();
             newNode.setName(newName);
+            if (updates.containsKey("code")) newNode.setCode((String) updates.get("code"));
             if (updates.containsKey("level")) newNode.setLevel((String) updates.get("level"));
             if (updates.containsKey("rank")) newNode.setRank(updates.get("rank") instanceof Integer ? (Integer) updates.get("rank") : null);
             if (updates.containsKey("type")) newNode.setType((String) updates.get("type"));
@@ -102,8 +104,9 @@ public class AdminUniversityService {
             // 非改名场景：直接 SET 更新其他属性
             StringBuilder cypher = new StringBuilder("MATCH (u:University {name: $oldName}) SET ");
             boolean first = true;
+            java.util.Set<String> allowedKeys = java.util.Set.of("code", "level", "rank", "type", "description");
             for (String key : updates.keySet()) {
-                if (!"code".equals(key) && !"id".equals(key)) {
+                if (allowedKeys.contains(key)) {
                     if (!first) cypher.append(", ");
                     cypher.append("u.").append(key).append(" = $").append(key);
                     first = false;
@@ -112,9 +115,14 @@ public class AdminUniversityService {
             if (first) {
                 throw new IllegalArgumentException("没有可更新的字段");
             }
-            cypher.append(" RETURN u.code AS code, u.name AS name, u.level AS level, u.rank AS rank, u.type AS type, u.description AS description");
+            cypher.append(" RETURN coalesce(u.code, '') AS code, u.name AS name, coalesce(u.level, '') AS level, u.rank AS rank, coalesce(u.type, '') AS type, coalesce(u.description, '') AS description");
 
-            java.util.Map<String, Object> params = new java.util.HashMap<>(updates);
+            java.util.Map<String, Object> params = new java.util.HashMap<>();
+            for (String key : updates.keySet()) {
+                if (java.util.Set.of("code", "level", "rank", "type", "description").contains(key)) {
+                    params.put(key, updates.get(key));
+                }
+            }
             params.put("oldName", oldName);
 
             var result = neo4jTemplate.findOne(cypher.toString(), params, University.class);

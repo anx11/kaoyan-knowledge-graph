@@ -33,7 +33,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from 'axios'
+import http from '@/api/http'
 import { ElMessage } from 'element-plus'
 
 const router = useRouter()
@@ -51,7 +51,7 @@ onMounted(async () => {
   }
   // 获取省份列表
   try {
-    const res = await axios.get('http://localhost:8080/api/user/provinces')
+    const res = await http.get('/user/provinces')
     if (res.data.code === 200 && res.data.data) {
       provinceOptions.value = ['不限', ...res.data.data]
     }
@@ -60,7 +60,7 @@ onMounted(async () => {
   }
   // 获取专业列表
   try {
-    const res = await axios.get('http://localhost:8080/api/major-list')
+    const res = await http.get('/major-list')
     if (res.data.success) {
       majorOptions.value = res.data.data || []
     }
@@ -77,7 +77,7 @@ const saveProfile = async () => {
   loading.value = true
   try {
     console.log('【Profile】准备提交的数据:', JSON.parse(JSON.stringify(profileForm.value)))
-    const res = await axios.post('http://localhost:8080/api/user/update', profileForm.value)
+    const res = await http.post('/user/update', profileForm.value)
     if (res.data.code === 200) {
       console.log('【Profile】后端返回的最新数据:', res.data.data)
       // 强制覆盖旧缓存

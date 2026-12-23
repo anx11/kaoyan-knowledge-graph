@@ -79,7 +79,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from 'axios'
+import http from '@/api/http'
 import { ElMessage } from 'element-plus'
 import { StarFilled, Edit } from '@element-plus/icons-vue'
 
@@ -118,7 +118,7 @@ const loadRatings = async () => {
 
   loading.value = true
   try {
-    const res = await axios.get('http://localhost:8080/api/rating/list', {
+    const res = await http.get('/rating/list', {
       params: { username }
     })
 
@@ -156,7 +156,7 @@ const handleSaveEdit = async () => {
 
   saving.value = true
   try {
-    const res = await axios.post('http://localhost:8080/api/rating/update', {
+    const res = await http.post('/rating/update', {
       username: username,
       schoolName: editForm.value.schoolName,
       planKey: editForm.value.planKey,
