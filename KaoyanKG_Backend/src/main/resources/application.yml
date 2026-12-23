@@ -1,0 +1,55 @@
+# ==============================================
+# 考研知识图谱后端服务配置文件
+# ==============================================
+
+# Spring Boot 应用配置
+spring:
+  application:
+    name: kaoyan-kg
+
+  # 本地私有配置（数据库账号密码），不提交到仓库，参考 application-local.yml.example
+  config:
+    import: optional:file:./application-local.yml
+
+  # Neo4j 图数据库配置
+  neo4j:
+    # Neo4j 数据库连接 URI
+    uri: ${NEO4J_URI:bolt://localhost:7687}
+    # 认证配置（通过环境变量或 application-local.yml 提供）
+    authentication:
+      username: ${NEO4J_USER:neo4j}
+      password: ${NEO4J_PASSWORD:}
+    # 连接的数据库名称（Neo4j Desktop 默认使用 neo4j）
+    database: neo4j
+
+  # MySQL 数据源配置
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:kaoyan_kg}?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8&useUnicode=true&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+
+  # JPA 配置
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: true
+
+# 服务器配置
+server:
+  port: 8080
+
+# Spring Boot 日志配置
+logging:
+  level:
+    root: INFO
+    org.springframework.data.neo4j: DEBUG
+    org.neo4j.driver: DEBUG
